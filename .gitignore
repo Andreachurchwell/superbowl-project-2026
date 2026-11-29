@@ -1,0 +1,9 @@
+.venv/
+.env
+__pycache__/
+*.py[cod]
+node_modules/
+dist/
+data/
+frontend/public/data/
+halftime-blueprint-review*.zip

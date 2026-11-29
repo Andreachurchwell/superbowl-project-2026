@@ -1,0 +1,24 @@
+:root {
+  --ink: #11100f;
+  --ivory: #f2efe8;
+  --gold: #d7b77b;
+  --amber: #e18b4e;
+  --sans: 'Segoe UI', Arial, sans-serif;
+  --display: 'Iowan Old Style', 'Baskerville', 'Palatino Linotype', Georgia, serif;
+  color: var(--ivory);
+  background: var(--ink);
+  font: 16px/1.5 var(--sans);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  scroll-behavior: smooth;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { min-width: 320px; background: var(--ink); }
+body { min-width: 320px; min-height: 100vh; margin: 0; }
+button, input { font: inherit; }
+button, a, summary { -webkit-tap-highlight-color: transparent; }
+a { color: inherit; }
+#root { min-height: 100vh; }
