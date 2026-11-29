@@ -1,41 +1,76 @@
 # The Halftime Blueprint
 
-An independent project exploring Jay-Z’s possible 2027 halftime songs, recorded mixes, and vocal guests.
+*Predicting HOV’s halftime soundtrack.*
 
-## What is shown
+I’m combining music, data, and web development to explore what Jay-Z’s 2027 Super Bowl halftime show might sound like. I wanted to see which songs he keeps coming back to, how he mixes them live, and who might share the stage.
 
-- **Working song picks:** the first eight entries from the existing 60/40 weighted-frequency baseline. They are ranking points, not probabilities, validated predictions, or a running order. This baseline predates the recent vocal/instrumental mix review; those mappings are not inputs to its scores.
-- **The mixes:** original slash-separated segment labels, distinct-show counts, and expandable notes. A slash-separated label is a candidate combination, not proof both songs’ vocals were performed. Standalone labels remain in the evidence drawer.
-- **Guest shortlist:** six editorial choices for review—Beyoncé, Rihanna, Alicia Keys, Kanye West, Pharrell Williams, and Justin Timberlake. Shared songs and past credits are supporting evidence only; there are no guest probabilities or confirmed-appearance claims. The full appearance log and method details are under “Explore the evidence.”
-- **Tribute possibilities:** recent records identify “Brooklyn’s Finest” in two distinct shows and “I Love the Dough” in one. The exporter matches the reviewed song titles as well as Biggie artist credits; “Brooklyn’s Finest” has no cover-artist credit in its source rows. These titles are tribute material, not live guest candidates.
+![SoFi Stadium lit up at night](frontend/public/images/sofi-night.png)
 
-One visible note summarizes the uncertainty: “Independent predictions based on past performances. Songs and guests are unconfirmed.”
+![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white) ![React](https://img.shields.io/badge/React-20232A?logo=react&logoColor=61DAFB) ![Vite](https://img.shields.io/badge/Vite-5A45C9?logo=vite&logoColor=white)
 
-## Setup and commands
+## What’s on the board
 
-Requirements: Python, Node.js, and npm. The Python dependencies are listed in `requirements.txt`.
+- **Song rankings** surface eight working picks from Jay-Z’s recent and historical solo performances.
+- **Recorded mixes** preserve the original segment labels and show counts alongside performance notes and source links.
+- **Guest watch** is my six-person editorial shortlist, with shared songs and past performance credits for context.
+- **Biggie tribute possibilities** include “Brooklyn’s Finest” (two documented shows) and “I Love the Dough” (one).
 
-From the repository root, create a Python environment and install the project requirements:
+## How the predictions work
 
-	python -m venv .venv
-	.\.venv\Scripts\Activate.ps1
-	python -m pip install -r requirements.txt
+The experimental song model weights performance frequency **60% from ten documented 2026 solo shows and 40% from earlier documented solo shows**. Scores are ranking points and carry no probability estimates. The current scores predate the review of vocal and instrumental roles in recorded mixes. Guest choices reflect editorial judgment, and all halftime picks are unconfirmed.
 
-Install and run the dashboard from `frontend/`:
+## Project status
 
-	npm install
-	npm run dev
+The dashboard runs locally. I’ve emailed setlist.fm for clarification on publishing the data snapshot, and public deployment is on hold while I wait for their response.
 
-From `frontend/`, `npm run build` creates the production site and `npm run lint` runs ESLint. Vite uses relative asset paths for GitHub Pages repository subpaths.
+## Run it locally
 
-After updating processed/reviewed source data, refresh the sanitized static export from the repository root with `python scripts/export_display_data.py`. It reads the song ranking, reviewed segments, recent guest credits, collaboration collections, and guest-song evidence; writes `frontend/public/data/halftime-blueprint.json` and local display copies; and leaves source records and manual review work unchanged. Tribute counts use distinct source show IDs and the reviewed segment title and source credit fields. The browser does not call the setlist.fm API.
+| Technology | Role |
+| --- | --- |
+| Python and pandas | Process setlists, calculate rankings, and export dashboard data |
+| React | Render the dashboard and its evidence views |
+| Vite | Serve the frontend locally and build the static site |
 
-## Sources and limitations
+**A fresh clone has no dashboard data.** Git excludes `data/`, which holds downloaded and processed records, and `frontend/public/data/`, which holds the generated JSON. The frontend needs `frontend/public/data/halftime-blueprint.json` to display the dashboard. With the project’s processed and reviewed inputs available locally, generate that file using the refresh step below before opening the dashboard.
 
-Setlists, song credits, and guest entries are community-maintained records from [setlist.fm](https://www.setlist.fm/); source links accompany displayed evidence. The available joint-history collections cover Jay-Z with Beyoncé, Kanye West, Justin Timberlake, and Linkin Park. Coverage is incomplete; a song in a setlist does not prove that a collaborator attended a later show. Recent guest credits are historical records only.
+Install Python and Node.js with npm. From the repository root in Git Bash, set up the Python environment for the data scripts.
 
-The Billboard Hot 100 archive collected by the project’s chart script comes from [UT Data’s rwd-billboard-data](https://github.com/utdata/rwd-billboard-data). Chart history is supporting context and is not included in the song score.
+```bash
+python -m venv .venv
+source .venv/Scripts/activate
+python -m pip install -r requirements.txt
+```
 
-The hero uses the project-provided [SoFi night image](frontend/public/images/sofi-night.png), edited with ChatGPT. The original image source/photographer is not documented; no source is claimed. The image edit credit is shown in the footer.
+From the repository root, install the frontend packages and start Vite. Open the local address Vite prints.
 
-Keep the private `.env` file and API credentials out of frontend code, `VITE_` variables, browser requests, and public exports. Review the [setlist.fm API terms](https://www.setlist.fm/help/api-terms) before any public release: attribution is required and the terms also constrain delivery and retention of API data. This static, sanitized snapshot has not been approved for public distribution; do not deploy it until that use is confirmed as permitted.
+```bash
+cd frontend
+npm ci
+npm run dev
+```
+
+See the [frontend README](frontend/README.md) for lint, build, and frontend configuration details.
+
+### Refresh dashboard data
+
+The exporter works from existing files in `data/processed/`. It needs the ranking (`song_rankings_v1.csv`), performance tables (`performances.csv` and `songs_with_segment_evidence.csv`), recent segment counts and manual review (`recent_segment_counts.csv` and `recent_segment_review.csv`), the guest log (`recent_documented_guests.csv`), the collaboration tables (`collaboration_song_performances.csv` and `collaboration_collection_totals.csv`), and `guest_song_evidence.json`.
+
+With those inputs in place and the Python environment active, run this from the repository root.
+
+```bash
+python scripts/export_display_data.py
+```
+
+The command writes the sanitized dashboard JSON from those local inputs. Data collection, processing, and manual review happen upstream. Keep your `.env` file and API keys private and out of Git, the frontend, and public exports.
+
+## Roadmap
+
+- Improve predictions using reviewed performance segments.
+- Refine the evidence behind each guest pick.
+- Evaluate the picks against the actual show afterward.
+
+## Sources and credits
+
+- **Setlists and guest credits** come from community-maintained records, with links to individual sources in the dashboard. [setlist.fm](https://www.setlist.fm/) · [Terms of use](https://www.setlist.fm/help/terms)
+- **Billboard Hot 100 history** is used for context outside the song score. [UT Data’s Billboard archive](https://github.com/utdata/rwd-billboard-data)
+- **Banner image** was edited with ChatGPT. The original photographer is undocumented.
