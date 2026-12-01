@@ -1,5 +1,7 @@
-﻿import { useId, useLayoutEffect, useRef, useState } from 'react'
-import { browseCollection, durationSeconds, planningBudget, TIMING_OPTIONS, wholeNumber } from './halftimeSetModel.js'
+﻿import { useLayoutEffect, useRef, useState } from 'react'
+import { addWishListItem, browseCollection, MAX_WISH_LIST_ITEMS } from './halftimeSetModel.js'
+import { catalogId } from './wishListCatalog.js'
+import WishListForm from './WishListForm.jsx'
 import './MyHalftimeSet.css'
 
 const PAGE_SIZE = 12
@@ -10,84 +12,14 @@ const TABS = [
   { id: 'song', label: 'All songs' },
 ]
 
-function formatTime(seconds) {
-  return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
-}
-
-function NumberField({ label, value, onChange, minimum = 1, accessibleLabel }) {
-  const fieldId = useId()
-  const errorId = fieldId + '-error'
-  const invalid = wholeNumber(value, minimum) === null
-  return (
-    <label className="halftime-set-duration">
-      <span>{label}</span>
-      <input
-        id={fieldId}
-        type="text"
-        inputMode="numeric"
-        value={value}
-        aria-label={accessibleLabel}
-        aria-invalid={invalid || undefined}
-        aria-describedby={invalid ? errorId : undefined}
-        onChange={(event) => onChange(event.target.value)}
-      />
-      {invalid && (
-        <span className="halftime-set-error" id={errorId}>
-          {minimum ? 'Enter a positive whole number.' : 'Enter zero or a positive whole number.'}
-        </span>
-      )}
-    </label>
-  )
-}
-
-function TimingFields({ title, timing, onChange, selectRef, attempted = false }) {
-  const fieldId = useId()
-  const errorId = fieldId + '-error'
-  const missing = attempted && !timing.preset
-  return (
-    <div className="halftime-set-timing">
-      <label className="halftime-set-duration">
-        <span>Timing option</span>
-        <select
-          id={fieldId}
-          ref={selectRef}
-          value={timing.preset}
-          aria-label={'Timing option for ' + title}
-          aria-invalid={missing || undefined}
-          aria-describedby={missing ? errorId : undefined}
-          onChange={(event) => onChange({ ...timing, preset: event.target.value })}
-        >
-          <option value="" disabled>Choose an estimate</option>
-          {TIMING_OPTIONS.map(({ id, label, seconds }) => (
-            <option key={id} value={id}>{seconds ? label + ' · ' + seconds + ' sec' : label}</option>
-          ))}
-        </select>
-        {missing && <span className="halftime-set-error" id={errorId}>Choose a timing option.</span>}
-      </label>
-      {timing.preset === 'custom' && (
-        <NumberField
-          label="Custom duration (sec)"
-          accessibleLabel={'Custom duration in seconds for ' + title}
-          value={timing.custom}
-          onChange={(custom) => onChange({ ...timing, custom })}
-        />
-      )}
-    </div>
-  )
-}
-
 export default function MyHalftimeSet({ collection, Record, sanitizeText }) {
   const [query, setQuery] = useState('')
   const [tab, setTab] = useState('start')
   const [optionLimit, setOptionLimit] = useState(PAGE_SIZE)
   const [selected, setSelected] = useState([])
-  const [pending, setPending] = useState(null)
-  const [target, setTarget] = useState('13')
-  const [transitions, setTransitions] = useState('60')
   const [announcement, setAnnouncement] = useState('')
   const clearButton = useRef(null)
   const optionList = useRef(null)
-  const pendingSelect = useRef(null)
   const focusAfterUpdate = useRef(null)
 
   useLayoutEffect(() => {
@@ -95,15 +27,14 @@ export default function MyHalftimeSet({ collection, Record, sanitizeText }) {
     focusAfterUpdate.current = null
   })
 
-  const selectedTitles = new Set(selected.map(({ title }) => title))
+  const selectedIds = new Set(selected.map(({ id }) => id))
+  const atLimit = selected.length >= MAX_WISH_LIST_ITEMS
   const matches = browseCollection(collection, tab, query)
   const searching = Boolean(query.trim())
-  const budget = planningBudget(selected.map(({ timing }) => timing), target, transitions)
 
   function changeTab(id) {
     setTab(id)
     setOptionLimit(PAGE_SIZE)
-    setPending(null)
   }
 
   function handleTabKeys(event, index) {
@@ -114,26 +45,6 @@ export default function MyHalftimeSet({ collection, Record, sanitizeText }) {
       : (index + (key === 'ArrowRight' ? 1 : -1) + TABS.length) % TABS.length
     changeTab(TABS[next].id)
     event.currentTarget.parentElement.children[next].focus()
-  }
-
-  function closeTiming() {
-    focusAfterUpdate.current = () => pending.trigger.focus()
-    setPending(null)
-  }
-
-  function add(event) {
-    event.preventDefault()
-    const { title, timing } = pending
-    if (durationSeconds(timing) === null) {
-      setPending({ ...pending, attempted: true })
-      if (!timing.preset) pendingSelect.current?.focus()
-      return
-    }
-    setSelected((current) => current.some((item) => item.title === title)
-      ? current
-      : [...current, { title, timing }])
-    setAnnouncement('Added ' + title + '.')
-    closeTiming()
   }
 
   function move(index, offset, button) {
@@ -147,8 +58,8 @@ export default function MyHalftimeSet({ collection, Record, sanitizeText }) {
     setAnnouncement('Moved ' + item.title + ' to position ' + (nextIndex + 1) + '.')
   }
 
-  function remove(title) {
-    setSelected((current) => current.filter((item) => item.title !== title))
+  function remove(id, title) {
+    setSelected((current) => current.filter((item) => item.id !== id))
     clearButton.current?.focus()
     setAnnouncement('Removed ' + title + '.')
   }
@@ -158,10 +69,10 @@ export default function MyHalftimeSet({ collection, Record, sanitizeText }) {
       <div className="section-heading">
         <div>
           <h2 id="halftime-set-heading">My Halftime Set</h2>
-          <p className="section-deck">Build your version with snippets, hooks, and recorded mixes.</p>
+          <p className="section-deck">Pick songs or mixes, arrange them, and submit your wish list.</p>
         </div>
       </div>
-      <p className="halftime-set-note">A planning tool. Segment times are estimates, and overlapping songs may appear in different mixes.</p>
+      <p className="halftime-set-note">Songs may appear in more than one recorded mix.</p>
       <div className="halftime-set-panels">
         <section className="halftime-set-panel" aria-labelledby="halftime-set-draft">
           <div className="halftime-set-panel-head">
@@ -180,33 +91,12 @@ export default function MyHalftimeSet({ collection, Record, sanitizeText }) {
               Clear set
             </button>
           </div>
-          <div className="halftime-set-settings">
-            <NumberField label="Show target (min)" value={target} onChange={setTarget} />
-            <NumberField label="Transitions (sec)" value={transitions} onChange={setTransitions} minimum={0} />
-          </div>
-          <p className="halftime-set-duration-note">The initial 13-minute target is a planning assumption. Each mix uses one estimate for the whole segment.</p>
-          <div className="halftime-set-budget" role="status">
-            {budget ? (
-              <>
-                <p>Segments {formatTime(budget.segments)} + transitions {formatTime(budget.transitions)}</p>
-                <p>Estimated total <strong>{formatTime(budget.total)}</strong></p>
-                {budget.remaining < 0
-                  ? <p className="halftime-set-warning">Over target by {formatTime(-budget.remaining)}.</p>
-                  : <p>{formatTime(budget.remaining)} remaining.</p>}
-              </>
-            ) : <p>Estimate unavailable. Check the timing fields and use smaller values if needed.</p>}
-          </div>
-          {selected.length === 0 ? <p className="halftime-set-empty">Your set is empty. Choose a song or mix to start.</p> : (
-            <ol className="halftime-set-order" aria-label="Selected segments">
-              {selected.map(({ title, timing }, index) => (
-                <li key={title}>
+          <p className="halftime-set-help">Choose 1 to {MAX_WISH_LIST_ITEMS} songs or mixes. {selected.length} selected.</p>
+          {selected.length === 0 ? <p className="halftime-set-empty">Add at least one song or mix before submitting.</p> : (
+            <ol className="halftime-set-order" aria-label="Selected songs or mixes">
+              {selected.map(({ title, id }, index) => (
+                <li key={id}>
                   <strong className="halftime-set-song">{title}</strong>
-                  <TimingFields
-                    title={title}
-                    timing={timing}
-                    onChange={(updated) => setSelected((current) => current.map((item) =>
-                      item.title === title ? { ...item, timing: updated } : item))}
-                  />
                   <div className="halftime-set-actions">
                     <button
                       type="button"
@@ -226,7 +116,7 @@ export default function MyHalftimeSet({ collection, Record, sanitizeText }) {
                       type="button"
                       className="halftime-set-control"
                       aria-label={'Remove ' + title}
-                      onClick={() => remove(title)}
+                      onClick={() => remove(id, title)}
                     >Remove</button>
                   </div>
                 </li>
@@ -234,11 +124,11 @@ export default function MyHalftimeSet({ collection, Record, sanitizeText }) {
             </ol>
           )}
           <p className="sr-only" role="status">{announcement}</p>
+          <WishListForm selected={selected} sanitizeText={sanitizeText} />
         </section>
 
         <section className="halftime-set-panel" aria-labelledby="halftime-set-picker">
           <h3 id="halftime-set-picker">Browse songs and mixes</h3>
-          <p className="halftime-set-duration-note">Choose a timing estimate when adding an item. Use a preset or enter your own duration. The options are planning estimates.</p>
           <label className="halftime-set-search">
             Search all songs and mixes
             <input
@@ -249,7 +139,6 @@ export default function MyHalftimeSet({ collection, Record, sanitizeText }) {
               onChange={(event) => {
                 setQuery(sanitizeText(event.target.value))
                 setOptionLimit(PAGE_SIZE)
-                setPending(null)
               }}
             />
           </label>
@@ -276,17 +165,17 @@ export default function MyHalftimeSet({ collection, Record, sanitizeText }) {
             aria-labelledby={searching ? undefined : 'halftime-set-tab-' + tab}
           >
             {!searching && tab === 'start' && (
-              <p className="halftime-set-duration-note">A curated starting point—not a prediction ranking.</p>
+              <p className="halftime-set-help">A curated starting point—not a prediction ranking.</p>
             )}
             {matches.length ? (
               <>
-                <ul ref={optionList} className="halftime-set-options" aria-label="Matching segments">
+                <ul ref={optionList} className="halftime-set-options" aria-label="Matching songs or mixes">
                   {matches.slice(0, optionLimit).map((item) => {
                     const { title } = item
-                    const added = selectedTitles.has(title)
-                    const choosing = pending?.title === title
+                    const id = catalogId(item)
+                    const added = selectedIds.has(id)
                     return (
-                      <li key={title}>
+                      <li key={id}>
                         <div className="halftime-set-option-head">
                           <div>
                             <strong className="halftime-set-song">{title}</strong>
@@ -298,34 +187,14 @@ export default function MyHalftimeSet({ collection, Record, sanitizeText }) {
                             className="halftime-set-control halftime-set-add"
                             type="button"
                             aria-label={(added ? 'Added ' : 'Add ') + title}
-                            aria-disabled={added}
-                            aria-expanded={choosing}
-                            onClick={(event) => {
-                              if (added) return
-                              if (choosing) {
-                                closeTiming()
-                              } else {
-                                focusAfterUpdate.current = () => pendingSelect.current?.focus()
-                                setPending({ title, trigger: event.currentTarget, timing: { preset: '', custom: '' } })
-                              }
+                            aria-disabled={added || atLimit}
+                            onClick={() => {
+                              if (added || atLimit) return
+                              setSelected((current) => addWishListItem(current, item))
+                              setAnnouncement('Added ' + title + '.')
                             }}
                           >{added ? 'Added' : 'Add'}</button>
                         </div>
-                        {choosing && (
-                          <form className="halftime-set-add-form" onSubmit={add}>
-                            <TimingFields
-                              title={title}
-                              timing={pending.timing}
-                              selectRef={pendingSelect}
-                              attempted={pending.attempted}
-                              onChange={(timing) => setPending({ ...pending, timing })}
-                            />
-                            <div className="halftime-set-actions">
-                              <button className="halftime-set-control" type="submit">Add segment</button>
-                              <button className="halftime-set-control" type="button" onClick={closeTiming}>Cancel</button>
-                            </div>
-                          </form>
-                        )}
                         <details className="halftime-set-evidence">
                           <summary aria-label={'Source notes for ' + title}>Source notes</summary>
                           {item.chartTitle && <p>Hot 100 listing: {item.chartTitle} · {item.chartCredit}</p>}

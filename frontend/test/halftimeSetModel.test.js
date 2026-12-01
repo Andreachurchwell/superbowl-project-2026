@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { browseCollection, durationSeconds, planningBudget, wholeNumber } from '../src/halftimeSetModel.js'
+import { addWishListItem, browseCollection, MAX_WISH_LIST_ITEMS } from '../src/halftimeSetModel.js'
 
 test('Start here resolves catalog songs in curated order using only exact titles or unique catalog aliases', () => {
   const encoreMix = { title: 'Numb / Encore', kind: 'mix', alternateTitles: ['Encore'] }
@@ -43,20 +43,15 @@ test('search recognizes alternate labels and returns recorded mixes by their ful
   assert.deepEqual(browseCollection(items, 'song', '!?'), [])
 })
 
-test('timing requires a choice and counts each item once plus transitions', () => {
-  assert.equal(durationSeconds({ preset: '', custom: '45' }), null)
-  assert.deepEqual(['snippet', 'short', 'extended', 'mix'].map((preset) => durationSeconds({ preset })), [20, 40, 75, 90])
-  for (const invalid of ['', 'abc', '-1', '1.5', '0']) {
-    assert.equal(wholeNumber(invalid), null)
-    assert.equal(planningBudget([{ preset: 'custom', custom: invalid }], '13', '60'), null)
-    assert.equal(planningBudget([], invalid, '60'), null)
-  }
-  assert.equal(planningBudget([], '13', ''), null)
-  assert.equal(planningBudget([], '13', '-1'), null)
-  assert.deepEqual(planningBudget([{ preset: 'mix' }, { preset: 'custom', custom: '700' }], '13', '0'), {
-    segments: 790, transitions: 0, total: 790, remaining: -10,
-  })
-  assert.deepEqual(planningBudget([{ preset: 'snippet' }], '13', '60'), {
-    segments: 20, transitions: 60, total: 80, remaining: 700,
-  })
+test('Add immediately appends songs and mixes in order and blocks duplicates and overflow', () => {
+  const title = 'Never Change'
+  const song = { title, kind: 'song' }
+  const mix = { title: 'A / B', kind: 'mix' }
+  const first = addWishListItem([], song)
+  assert.deepEqual(first, [{ id: 'song:Never Change', title }])
+  const both = addWishListItem(first, mix)
+  assert.deepEqual(both.map(({ id }) => id), ['song:Never Change', 'mix:A / B'])
+  assert.equal(addWishListItem(both, { ...song }), both)
+  const full = Array.from({ length: MAX_WISH_LIST_ITEMS }, (_, i) => ({ id: 'song:' + i }))
+  assert.equal(addWishListItem(full, song), full)
 })

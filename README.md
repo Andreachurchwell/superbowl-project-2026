@@ -11,18 +11,21 @@ I’m combining music, data, and web development to explore what Jay-Z’s 2027 
 ## What’s on the board
 
 - **Our current picks** shows eight songs from the experimental ranking of Jay-Z’s recent and historical solo performances.
-- **My Halftime Set** lets you build and reorder a set using Start here, Charting songs, Recorded mixes, or All songs. Search covers the whole catalog. Each addition starts with a timing choice, and you can edit it later. The builder totals your estimates and a transition allowance against an editable show target. It starts at 13 minutes with 60 seconds for transitions, and reloading clears the set.
+- **My Halftime Set** lets you build and reorder a set using Start here, Charting songs, Recorded mixes, or All songs. Search covers the whole catalog. Add 1 to 30 songs or mixes and submit them with an optional nickname and guest picks. Sharing is private by default. Reloading clears the draft.
+- **Community wish lists** showcases approved public submissions. Crowd favorites count songs, mixes, and guest choices separately.
 - **Possible halftime guests** is my six-person editorial shortlist, with possible songs or mixes and expandable source evidence.
 - **Biggie tribute possibilities** include “Brooklyn’s Finest” (two documented shows) and “I Love the Dough” (one).
 - **Behind the picks** collects the full searchable song rankings, original recorded mix labels and notes, the historical guest appearance log, and the methodology and limitations.
 
 ## How the predictions work
 
-The experimental song model weights performance frequency **60% from ten documented 2026 solo shows and 40% from earlier documented solo shows**. Scores are ranking points and carry no probability estimates. The current scores predate the review of vocal and instrumental roles in recorded mixes. Hot 100 peaks order the Charting songs tab, and the builder uses visitor-selected planning estimates. Both leave the ranking as published. Guest choices reflect editorial judgment, and all halftime picks are unconfirmed.
+The experimental song model weights performance frequency **60% from ten documented 2026 solo shows and 40% from earlier documented solo shows**. Scores are ranking points and carry no probability estimates. The current scores predate the review of vocal and instrumental roles in recorded mixes. Hot 100 peaks order the Charting songs tab. Guest choices reflect editorial judgment, and all halftime picks are unconfirmed.
 
 ## Project status
 
 The dashboard runs locally. I’ve emailed setlist.fm for clarification on publishing the data snapshot, and public deployment is on hold while I wait for their response.
+
+The timing-free submission flow has been verified with a private test. Community browsing, audience totals, and owner moderation require the community migration and owner setup. [Supabase setup guide](supabase/README.md)
 
 ## Run it locally
 
@@ -50,7 +53,7 @@ npm ci
 npm run dev
 ```
 
-From `frontend/`, run `node --test test/halftimeSetModel.test.js`, `npm run lint`, and `npm run build` for the builder tests, lint, and production build. See the [frontend README](frontend/README.md) for frontend details.
+From `frontend/`, run `node --test`, `npm run lint`, and `npm run build` for the builder and wish list tests, lint, and production build. See the [frontend README](frontend/README.md) for frontend details.
 
 ### Refresh dashboard data
 
@@ -87,11 +90,6 @@ Use this workflow when the processed inputs need to be rebuilt from saved raw da
 All table outputs in this workflow go under `data/processed/`. Preserve an existing manual review and its companion counts and credits for a refresh. The initializer’s guard protects the review CSV, so use a disposable copy to regenerate an initial review for comparison. `python scripts/review_recent_shows.py` overwrites `data/processed/recent_shows_review.md`. The experiment and coverage-review scripts also overwrite their generated review reports under `data/processed/experiments/`. Save any hand edits to generated reports before rerunning their generators.
 
 ## Roadmap
-
-### Planned site features
-
-- Set submissions and a set carousel.
-- Audience totals and protected admin access.
 
 ### Research plans
 

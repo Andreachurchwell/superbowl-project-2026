@@ -7,10 +7,11 @@ The experimental baseline weights solo-show performance frequency **60% from ten
 ## My Halftime Set
 
 - Browse **Start here**, **Charting songs**, **Recorded mixes**, or **All songs**. Search covers the full catalog.
-- Add a song or mix with a timing preset of 20, 40, 75, or 90 seconds, or enter a custom duration in whole seconds. You can edit timing, reorder items, remove items, or clear the set.
-- The builder adds a transition allowance to the estimated segment time and shows the time remaining or over the target. The editable defaults are a 13-minute target and 60 seconds for transitions. Reloading resets the set.
+- Add 1 to 30 songs or mixes directly, then reorder items, remove items, or clear the set. Reloading clears the draft.
 
-**Planned features** include set submissions, a set carousel, audience totals, and protected admin access. The current builder keeps its selections in page state.
+Visitors can submit an ordered wish list with an optional nickname and up to three guest picks. Solo show is exclusive and sharing defaults to private. The community carousel and crowd favorites use approved public submissions only. [Wish list setup](../supabase/README.md)
+
+Owner moderation has a separate sign-in page and requires the configured Supabase Auth account. The [Supabase setup guide](../supabase/README.md) covers the migration and owner setup.
 
 ## Local development
 
@@ -26,7 +27,7 @@ npm run dev
 Run these checks from `frontend/`.
 
 ```bash
-node --test test/halftimeSetModel.test.js
+node --test
 npm run lint
 npm run build
 ```

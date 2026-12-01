@@ -1,3 +1,5 @@
+import { catalogId } from './wishListCatalog.js'
+
 const START_HERE_TITLES = [
   'Public Service Announcement',
   'Empire State of Mind',
@@ -13,13 +15,7 @@ const START_HERE_TITLES = [
   'Encore',
 ]
 
-export const TIMING_OPTIONS = [
-  { id: 'snippet', label: 'Snippet', seconds: 20 },
-  { id: 'short', label: 'Short segment', seconds: 40 },
-  { id: 'extended', label: 'Extended segment', seconds: 75 },
-  { id: 'mix', label: 'Mix', seconds: 90 },
-  { id: 'custom', label: 'Custom', seconds: null },
-]
+export const MAX_WISH_LIST_ITEMS = 30
 
 function searchKey(value) {
   return value.normalize('NFKD').toLocaleLowerCase().replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}]/gu, '')
@@ -60,24 +56,8 @@ export function browseCollection(collection, tab, query) {
   return collection.filter((item) => item.kind === (tab === 'mix' ? 'mix' : 'song')).sort(alphabetically)
 }
 
-export function wholeNumber(value, minimum = 1) {
-  const input = value.trim()
-  const number = Number(input)
-  return /^\d+$/.test(input) && Number.isSafeInteger(number) && number >= minimum ? number : null
-}
-
-export function durationSeconds({ preset, custom }) {
-  return preset === 'custom'
-    ? wholeNumber(custom)
-    : TIMING_OPTIONS.find((option) => option.id === preset)?.seconds ?? null
-}
-
-export function planningBudget(timings, targetMinutes, transitionSeconds) {
-  const target = wholeNumber(targetMinutes) * 60
-  const transitions = wholeNumber(transitionSeconds, 0)
-  const seconds = timings.map(durationSeconds)
-  if (!target || !Number.isSafeInteger(target) || transitions === null || seconds.includes(null)) return null
-  const segments = seconds.reduce((sum, duration) => sum + duration, 0)
-  const total = segments + transitions
-  return Number.isSafeInteger(total) ? { segments, transitions, total, remaining: target - total } : null
+export function addWishListItem(selected, item) {
+  const id = catalogId(item)
+  if (selected.length >= MAX_WISH_LIST_ITEMS || selected.some((entry) => entry.id === id)) return selected
+  return [...selected, { id, title: item.title }]
 }

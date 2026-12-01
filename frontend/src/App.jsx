@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import MyHalftimeSet from './MyHalftimeSet.jsx'
+import CommunityWishLists from './CommunityWishLists.jsx'
+import { displayText } from './displayText.js'
 import './App.css'
 
 const DATA_URL = `${import.meta.env.BASE_URL}data/halftime-blueprint.json`
@@ -24,7 +26,8 @@ const GUEST_SHORTLIST = [
   {
     name: 'Kanye West',
     song: 'N**** in Paris',
-    explanation: 'Listed in 48 of 49 collected Jay-Z/Kanye setlists with song entries; the 2026 guest log has no explicit Kanye credit.',
+    alternatives: ['Otis'],
+    explanation: 'Both songs appear in collected Jay-Z/Kanye joint setlists. The 2026 guest log has no explicit Kanye credit.',
   },
   {
     name: 'Pharrell Williams',
@@ -38,10 +41,6 @@ const GUEST_SHORTLIST = [
     explanation: 'Holy Grail is listed in all 14 collected Jay-Z/Justin Timberlake setlists with song entries; a 2026 setlist also has a guest credit.',
   },
 ]
-
-function displayText(value) {
-  return String(value ?? '').replace(/\bnigg(?:a|as|az|er|ers)\b/gi, 'N****')
-}
 
 function normalizeSearch(value) {
   return String(value ?? '')
@@ -254,7 +253,7 @@ function BehindThePicks({ data }) {
           </article>
           <article>
             <h3>Mix evidence</h3>
-            <p>A combined label leaves the songs’ vocal roles open unless the notes spell them out. The October 23 SoFi record flags possible ordering errors. Builder timings are planning estimates.</p>
+            <p>A combined label leaves the songs’ vocal roles open unless the notes spell them out. The October 23 SoFi record flags possible ordering errors.</p>
           </article>
           <article>
             <h3>Accuracy</h3>
@@ -357,7 +356,6 @@ function App() {
               <a className="text-link research-link" href="#behind-the-picks">Behind the picks <span aria-hidden="true">→</span></a>
             </div>
           </div>
-          <div className="hero-index" aria-hidden="true"><span>FIELD NOTES</span><strong>01—04</strong></div>
           <div className="hero-caption"><span>SOFI STADIUM · NIGHT</span><span>INDEPENDENT PROJECT</span></div>
         </section>
 
@@ -377,6 +375,7 @@ function App() {
         </section>
 
         <MyHalftimeSet collection={data.builder ?? []} Record={SegmentRecord} sanitizeText={displayText} />
+        <CommunityWishLists displayText={displayText} />
 
         <section className="content-section guest-section" id="guest-watch" aria-labelledby="guest-heading">
           <div className="section-heading">
@@ -385,10 +384,11 @@ function App() {
           <div className="shortlist-list">
             {shortlist.map((entry) => {
               const candidate = entry.evidence
-              const sharedSong = !entry.mix && candidate?.sharedSongs?.find(
-                (item) => normalizeSearch(item.song) === normalizeSearch(entry.song),
-              )
-              const options = [entry.song, entry.mix].filter(Boolean).map(normalizeSearch)
+              const songs = [entry.song, ...(entry.alternatives ?? [])]
+              const sharedSongs = entry.mix ? [] : songs.map((song) => candidate?.sharedSongs?.find(
+                (item) => normalizeSearch(item.song) === normalizeSearch(song),
+              )).filter(Boolean)
+              const options = [...songs, entry.mix].filter(Boolean).map(normalizeSearch)
               const credits = (candidate?.recentGuestCredits ?? []).filter((record) =>
                 options.includes(normalizeSearch(record.segment)) && (!entry.mix ||
                   (record.date === '2026-09-10' && record.venue === 'Stade de France')),
@@ -398,14 +398,18 @@ function App() {
                 <details className="shortlist-item" key={entry.name}>
                   <summary className="shortlist-summary">
                     <strong className="shortlist-name">{entry.name}</strong>
-                    <span className="shortlist-song">{entry.song}{entry.mix && <><br />or {entry.mix}</>}</span>
+                    <span className="shortlist-song">
+                      {entry.song}{[...(entry.alternatives ?? []), entry.mix].filter(Boolean).map((title) => (
+                        <span className="shortlist-alternative" key={title}>or {title}</span>
+                      ))}
+                    </span>
                     <span className="shortlist-explanation">{entry.explanation}</span>
                     <span className="shortlist-toggle" aria-hidden="true">＋</span>
                   </summary>
                   <div className="shortlist-detail">
-                    {sharedSong && (
-                      <div className="shortlist-evidence-block">
-                        <h3>Shared-song records</h3>
+                    {sharedSongs.map((sharedSong) => (
+                      <div className="shortlist-evidence-block" key={sharedSong.song}>
+                        <h3>{sharedSongs.length > 1 ? sharedSong.song : 'Shared-song records'}</h3>
                         <p>{sharedSong.jointShowCount} of {sharedSong.jointShowData} collected joint setlists with song entries include this title. The {sharedSong.recentSoloShowCount} solo-show matches document song appearances only.</p>
                         <div className="candidate-source-list">
                           {sharedSong.jointExamples.map((record, index) => (
@@ -420,7 +424,7 @@ function App() {
                           ))}
                         </div>
                       </div>
-                    )}
+                    ))}
                     {credits.length ? (
                       <div className="shortlist-evidence-block">
                         <h3>{entry.mix ? 'Documented alternatives' : 'Guest credits for this song'}</h3>
@@ -431,7 +435,7 @@ function App() {
                         </ul>
                         {entry.mix && <p>The mix is one recorded segment. The guest credit leaves the individual vocal roles open.</p>}
                       </div>
-                    ) : !sharedSong && (
+                    ) : sharedSongs.length === 0 && (
                       <div className="shortlist-evidence-block">
                         <p>No matching source record is attached to this pick.</p>
                       </div>

@@ -36,26 +36,9 @@
   gap: 10px;
 }
 
-.halftime-set-budget {
-  margin-top: 12px;
-  padding: 12px 0;
-  border-block: 1px solid rgba(215, 183, 123, .22);
-  color: #e2d8ca;
-  font-size: 14px;
-}
-
-.halftime-set-budget p,
 .halftime-set-more p { margin: 0; }
 
-.halftime-set-budget strong {
-  margin-inline: 4px 2px;
-  color: var(--gold);
-  font: 400 27px/1 var(--display);
-  font-variant-numeric: tabular-nums;
-}
-
-.halftime-set-budget .halftime-set-warning { margin-top: 6px; color: var(--amber); }
-.halftime-set-duration-note,
+.halftime-set-help,
 .halftime-set-empty,
 .halftime-set-more p { color: #c7beb1; font-size: 13px; }
 
@@ -85,7 +68,7 @@
 }
 
 .halftime-set-search,
-.halftime-set-duration {
+.halftime-wishlist-field {
   display: grid;
   gap: 5px;
   color: #ddd3c5;
@@ -96,8 +79,7 @@
 .halftime-set-search { margin-top: 16px; }
 
 .halftime-set-search input,
-.halftime-set-duration input,
-.halftime-set-duration select,
+.halftime-wishlist-field input,
 .halftime-set-control {
   min-height: 40px;
   padding: 6px 10px;
@@ -109,25 +91,13 @@
 
 .halftime-set-search input { width: 100%; }
 .halftime-set-search input::placeholder { color: #aaa398; }
-.halftime-set-duration input,
-.halftime-set-duration select { width: 100%; min-width: 0; }
-.halftime-set-duration [aria-invalid="true"] { border-color: var(--amber); }
+.halftime-wishlist-field input { width: 100%; min-width: 0; }
 .halftime-set-error { color: var(--amber); font-weight: 400; }
-
-.halftime-set-settings,
-.halftime-set-timing {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 132px), 1fr));
-  gap: 10px;
-  align-items: start;
-  margin-top: 12px;
-}
 
 .halftime-set-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 .halftime-set-tabs [aria-selected="true"] { color: var(--ink); background: var(--gold); }
 .halftime-set-tabs [aria-selected="true"]:hover { background: #e9c995; }
 .halftime-set-kind { display: block; margin-top: 3px; color: #c7beb1; font-size: 12px; }
-.halftime-set-add-form { margin-block: 12px; padding: 0 10px 10px; border: 1px solid #6b5a43; }
 
 .halftime-set-control {
   flex: none;
@@ -155,6 +125,14 @@
 .halftime-set-evidence .record-topline,
 .halftime-set-evidence .evidence-record p { color: #d2c8bb; font-size: 13px; }
 .halftime-set-evidence .source-link { color: var(--gold); }
+.halftime-wishlist { margin-top: 22px; padding-top: 16px; border-top: 1px solid rgba(215, 183, 123, .22); }
+.halftime-wishlist fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.halftime-wishlist .halftime-wishlist-guests { margin-top: 12px; }
+.halftime-wishlist legend { color: #ddd3c5; font-size: 13px; font-weight: 600; }
+.halftime-wishlist-choice { display: flex; align-items: baseline; gap: 8px; margin-block: 7px; font-size: 13px; }
+.halftime-wishlist-choice input { flex: none; accent-color: var(--gold); }
+.halftime-wishlist button { margin-top: 5px; }
+.halftime-wishlist button:disabled { opacity: .55; cursor: default; }
 
 @media (max-width: 780px) {
   .halftime-set-panels { grid-template-columns: minmax(0, 1fr); }
