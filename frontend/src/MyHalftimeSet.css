@@ -7,6 +7,28 @@
 .halftime-set .section-heading h2 { font-size: clamp(42px, 6vw, 72px); }
 .halftime-set-note { margin: 0 0 28px; color: #c7beb1; font-size: 14px; }
 
+.halftime-player {
+  max-width: 520px;
+  margin-bottom: 24px;
+  padding: clamp(12px, 2.5vw, 18px);
+  border: 1px solid rgba(215, 183, 123, .28);
+  background: #181613;
+}
+
+.halftime-player h3 { margin: 0; color: var(--ivory); font: 400 24px/1.15 var(--display); }
+.halftime-player p { margin: 6px 0 10px; color: #c7beb1; font-size: 13px; }
+.halftime-player-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; }
+.halftime-player-actions a { color: var(--gold); font-size: 13px; }
+.halftime-player-frame {
+  display: block;
+  width: 100%;
+  min-width: 200px;
+  min-height: 200px;
+  aspect-ratio: 16 / 9;
+  margin-top: 12px;
+  border: 0;
+}
+
 .halftime-set-panels {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);

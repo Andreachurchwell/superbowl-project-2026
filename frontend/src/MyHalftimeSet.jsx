@@ -1,6 +1,7 @@
-﻿import { useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { addWishListItem, browseCollection, MAX_WISH_LIST_ITEMS } from './halftimeSetModel.js'
 import { catalogId } from './wishListCatalog.js'
+import HalftimePlayer from './HalftimePlayer.jsx'
 import WishListForm from './WishListForm.jsx'
 import './MyHalftimeSet.css'
 
@@ -73,6 +74,7 @@ export default function MyHalftimeSet({ collection, Record, sanitizeText }) {
         </div>
       </div>
       <p className="halftime-set-note">Songs may appear in more than one recorded mix.</p>
+      <HalftimePlayer />
       <div className="halftime-set-panels">
         <section className="halftime-set-panel" aria-labelledby="halftime-set-draft">
           <div className="halftime-set-panel-head">
