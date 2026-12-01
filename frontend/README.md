@@ -1,23 +1,48 @@
 # The Halftime Blueprint
 
-An independent static dashboard with eight working song picks, recorded combinations, and a six-person editorial vocal-guest shortlist. The full song ranking, standalone segment records, 2026 appearance log, and method details are available in collapsed evidence disclosures.
+An independent static dashboard with eight working song picks, a set builder, and a six-person editorial guest shortlist. **Behind the picks** collects the full searchable rankings, recorded mixes and their source notes, the historical guest appearance log, and the methodology and limitations.
 
-The 60/40 song score is a raw-frequency experimental baseline built before recent vocal/instrumental mix review; those reviewed mappings have not been incorporated. It is not a validated prediction, probability, or running order. The guest shortlist is editorial and assigns no probabilities.
+The experimental baseline weights solo-show performance frequency **60% from ten documented 2026 shows and 40% from earlier documented shows**. The scores predate the vocal and instrumental review and carry no probability estimates. Verified Hot 100 peaks order the Charting songs tab. The default eight picks come from the frequency baseline. The guest shortlist reflects editorial judgment.
+
+## My Halftime Set
+
+- Browse **Start here**, **Charting songs**, **Recorded mixes**, or **All songs**. Search covers the full catalog.
+- Add a song or mix with a timing preset of 20, 40, 75, or 90 seconds, or enter a custom duration in whole seconds. You can edit timing, reorder items, remove items, or clear the set.
+- The builder adds a transition allowance to the estimated segment time and shows the time remaining or over the target. The editable defaults are a 13-minute target and 60 seconds for transitions. Reloading resets the set.
+
+**Planned features** include set submissions, a set carousel, audience totals, and protected admin access. The current builder keeps its selections in page state.
 
 ## Local development
 
-From this directory:
+Use Node.js with npm. Node 24 is recommended. The project declares no `engines` field. The installed Vite and ESLint engine ranges intersect at Node 20.19+ within 20.x, Node 22.13+ within 22.x, and Node 24 or later.
 
-- `npm run dev` starts Vite.
-- `npm run build` creates the production site in `dist/`.
-- `npm run lint` runs the configured ESLint check.
+From `frontend/`, install dependencies and start Vite.
 
-The app loads `public/data/halftime-blueprint.json` using Vite's `BASE_URL`, so assets and the data file resolve under a GitHub Pages repository subpath.
+```bash
+npm ci
+npm run dev
+```
+
+Run these checks from `frontend/`.
+
+```bash
+node --test test/halftimeSetModel.test.js
+npm run lint
+npm run build
+```
+
+Vite writes the production build to `dist/`. The app uses Vite’s `BASE_URL` for `public/data/halftime-blueprint.json` and its public image URLs, including under a GitHub Pages repository subpath.
 
 ## Refresh dashboard data
 
-From the repository root, run `python scripts/export_display_data.py` using the project Python environment. The command reads the reviewed ranking and segment CSVs, the recent guest log, the collaboration CSVs, and `guest_song_evidence.json`; applies the shared censorship formatter; removes internal matching keys; and writes `public/data/halftime-blueprint.json`. It preserves source files and manual review work. Tribute possibilities are identified by reviewed song title as well as Biggie artist credit and counted by distinct show IDs. This includes “Brooklyn’s Finest” (two shows) even though its source rows have no cover-artist credit, and “I Love the Dough” (one show).
+Git ignores `data/` and `frontend/public/data/`, so a fresh clone needs a local dashboard snapshot or the 12 saved inputs to generate it. The [refresh input list](../README.md#refresh-dashboard-data) names all 12, including `song_candidates.csv`, `jay_z_setlists_all.json`, and the raw `billboard_hot_100.csv` used by the builder.
 
-The hero uses `public/images/sofi-night.png`, edited with ChatGPT. The original source/photographer is not documented; no source is claimed. The footer carries the edit credit.
+From the repository root with the project Python environment active, run `python scripts/export_display_data.py`. It reads the saved inputs and writes `frontend/public/data/halftime-blueprint.json` and the three copies under `data/processed/display/`. The live export imports censorship from `display_titles.py` and matching and mix helpers from `run_ranking_experiment.py` and `run_ranking_coverage_review.py`. Keep all three modules with the exporter.
 
-The frontend is static and makes no setlist.fm API requests. Never put the API key in this folder, a `VITE_` variable, the built bundle, or browser traffic. Visible source links point to individual setlist.fm records. Review the [setlist.fm API terms](https://www.setlist.fm/help/api-terms) before any public release: they require attribution and constrain data delivery and retention. This snapshot is for development until that use is confirmed as permitted.
+### Rebuild upstream tables
+
+Use the [upstream workflow](../README.md#rebuild-upstream-tables) to rebuild processed inputs from saved raw records. The solo setlist analysis feeds candidate building and the 60/40 ranking. Collaboration analysis and the solo-segment table feed the guest evidence. The segment initializer exits when `recent_segment_review.csv` exists, preserving it and its companion tables. `review_recent_shows.py` overwrites `recent_shows_review.md`, and the ranking experiment and coverage-review generators overwrite their own reports. Preserve hand edits before rerunning those generators.
+
+The hero uses `public/images/sofi-night.png`, edited with ChatGPT. The original photographer is undocumented. The header and footer use `public/images/hov-hands.png`.
+
+The frontend reads the local JSON and links to individual source records. Keep API keys out of this folder, `VITE_` variables, the built bundle, and browser traffic. Public deployment is on hold pending clarification from setlist.fm about publishing the local data snapshot. [setlist.fm API terms](https://www.setlist.fm/help/api-terms)
