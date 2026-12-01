@@ -69,7 +69,7 @@ export default function MyHalftimeSet({ collection, Record, sanitizeText }) {
     <section className="content-section halftime-set" aria-labelledby="halftime-set-heading">
       <div className="section-heading">
         <div>
-          <h2 id="halftime-set-heading">My Halftime Set</h2>
+          <h2 id="halftime-set-heading" tabIndex={-1}>My Halftime Set</h2>
           <p className="section-deck">Pick songs or mixes, arrange them, and submit your wish list.</p>
         </div>
       </div>

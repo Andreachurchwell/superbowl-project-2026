@@ -359,6 +359,14 @@ function App() {
           <div className="hero-caption"><span>SOFI STADIUM · NIGHT</span><span>INDEPENDENT PROJECT</span></div>
         </section>
 
+        <section className="content-section homepage-intro" aria-labelledby="homepage-intro-heading">
+          <div className="homepage-intro-copy">
+            <h2 id="homepage-intro-heading">Our prediction. Your dream halftime show.</h2>
+            <p>The Halftime Blueprint uses experimental weighted rankings of Jay-Z’s documented performances to explore what he might perform. Now it’s your turn: choose your songs, mixes, and guest appearances, arrange your set, and submit your wish list.</p>
+          </div>
+          <a className="button button-gold" href="#halftime-set-heading">Build your wish list</a>
+        </section>
+
         <section className="intro-strip" aria-label="Project scope">
           <span className="intro-mark" aria-hidden="true">✳</span>
           <p>Songs and guests are unconfirmed. Setlist data supplied by <a href="https://www.setlist.fm/" target="_blank" rel="noopener noreferrer">setlist.fm</a>.</p>

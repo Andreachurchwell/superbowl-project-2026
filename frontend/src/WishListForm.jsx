@@ -8,7 +8,6 @@ const endpoint = wishListEndpoint(import.meta.env.VITE_SUPABASE_URL, publishable
 export default function WishListForm({ selected, sanitizeText }) {
   const [nickname, setNickname] = useState('')
   const [guests, setGuests] = useState([])
-  const [sharePublicly, setSharePublicly] = useState(false)
   const [status, setStatus] = useState(null)
   const submitting = useRef(false)
   const pending = status?.type === 'pending'
@@ -18,7 +17,7 @@ export default function WishListForm({ selected, sanitizeText }) {
     if (submitting.current || !endpoint) return
     submitting.current = true
     try {
-      const payload = buildWishListPayload({ selected, nickname, guests, sharePublicly })
+      const payload = buildWishListPayload({ selected, nickname, guests })
       setStatus({ type: 'pending', text: 'Submitting your wish list…' })
       await submitWishList({
         endpoint, key: publishableKey, payload, storage: window.localStorage,
@@ -35,9 +34,6 @@ export default function WishListForm({ selected, sanitizeText }) {
   return (
     <form className="halftime-wishlist" onSubmit={submit} noValidate aria-labelledby="wishlist-heading">
       <h3 id="wishlist-heading">Submit a wish list</h3>
-      <p className="halftime-set-help">
-        Submissions store your ordered list and any guest picks. If you opt in to public sharing and the owner approves your wish list, your display name, songs or mixes, and guest picks may appear publicly. Leave the nickname blank to use “Anonymous.”
-      </p>
       <fieldset disabled={pending}>
         <label className="halftime-wishlist-field">
           <span>Nickname (optional)</span>
@@ -64,12 +60,11 @@ export default function WishListForm({ selected, sanitizeText }) {
             </label>
           ))}
         </fieldset>
-        <label className="halftime-wishlist-choice">
-          <input type="checkbox" checked={sharePublicly} onChange={(event) => setSharePublicly(event.target.checked)} />
-          Allow my wish list to be shared publicly
-        </label>
-        <button type="submit" className="halftime-set-control" disabled={!endpoint || pending}>
-          Submit my wish list
+        <p id="wishlist-sharing-note" className="halftime-set-help">
+          Your nickname and picks may appear publicly after approval. Leave your nickname blank to appear as Anonymous.
+        </p>
+        <button type="submit" className="halftime-set-control" aria-describedby="wishlist-sharing-note" disabled={!endpoint || pending}>
+          Submit to community
         </button>
       </fieldset>
       {!endpoint && <p className="halftime-set-help">Wish list submissions are unavailable. You can still use the set builder.</p>}

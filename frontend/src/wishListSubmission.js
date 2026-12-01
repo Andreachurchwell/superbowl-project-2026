@@ -11,7 +11,7 @@ export function toggleGuest(current, id) {
   return guests.length < MAX_GUESTS ? [...guests, id] : current
 }
 
-export function buildWishListPayload({ selected, nickname = '', guests = [], sharePublicly = false }) {
+export function buildWishListPayload({ selected, nickname = '', guests = [] }) {
   if (!selected.length) throw new Error('Add at least one song or mix before submitting.')
   if (selected.length > MAX_WISH_LIST_ITEMS) {
     throw new Error('Choose at most ' + MAX_WISH_LIST_ITEMS + ' songs or mixes before submitting.')
@@ -34,7 +34,7 @@ export function buildWishListPayload({ selected, nickname = '', guests = [], sha
     items,
     nickname: trimmedName || null,
     guest_ids: GUEST_OPTIONS.filter(({ id }) => guests.includes(id)).map(({ id }) => id),
-    share_publicly: Boolean(sharePublicly),
+    share_publicly: true,
   }
 }
 

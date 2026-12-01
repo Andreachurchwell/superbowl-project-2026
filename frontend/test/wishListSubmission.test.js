@@ -12,7 +12,7 @@ const valid = {
   guests: ['rihanna', 'beyonce'],
 }
 
-test('submission preserves order, exact catalog IDs, without timing fields', () => {
+test('community submission requests sharing and preserves order and catalog IDs without timing fields', () => {
   assert.equal(catalogId({ kind: 'song', title: 'Cafe\u0301' }), 'song:Café')
   assert.deepEqual(buildWishListPayload(valid), {
     items: [
@@ -21,9 +21,9 @@ test('submission preserves order, exact catalog IDs, without timing fields', () 
     ],
     nickname: null,
     guest_ids: ['beyonce', 'rihanna'],
-    share_publicly: false,
+    share_publicly: true,
   })
-  const reordered = buildWishListPayload({ ...valid, selected: [mix, song], sharePublicly: true })
+  const reordered = buildWishListPayload({ ...valid, selected: [mix, song] })
   assert.deepEqual(reordered.items.map(({ catalog_id }) => catalog_id), ['mix:A / B', 'song:Never Change'])
   assert.equal(reordered.share_publicly, true)
 })
@@ -75,9 +75,15 @@ test('retry reuses the persisted token and only a write receipt confirms success
   const legacyKey = 'halftime-wishlist:' + Buffer.from(fingerprint).toString('hex')
   const legacyToken = webcrypto.randomUUID()
   saved.set(legacyKey, legacyToken)
+  const privatePayload = { ...input.payload, share_publicly: false }
+  const privateFingerprint = await webcrypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify([endpoint, privatePayload])))
+  const privateKey = 'halftime-wishlist:v2:' + Buffer.from(privateFingerprint).toString('hex')
+  const privateToken = webcrypto.randomUUID()
+  saved.set(privateKey, privateToken)
   await assert.rejects(submitWishList(input), /couldn’t confirm/)
   await assert.rejects(submitWishList(input), /couldn’t confirm/)
   await submitWishList(input)
+  assert.equal(requests[0].p_payload.share_publicly, true)
   assert.deepEqual(requests[0], requests[1])
   assert.deepEqual(requests[1], requests[2])
   await submitWishList({ ...input, payload: { ...input.payload, nickname: 'A new list' } })
@@ -85,5 +91,7 @@ test('retry reuses the persisted token and only a write receipt confirms success
   assert.notEqual(requests[0].p_token, legacyToken)
   assert.equal(saved.get(legacyKey), legacyToken)
   assert.equal(saved.get('halftime-wishlist:v2:' + Buffer.from(fingerprint).toString('hex')), requests[0].p_token)
-  assert.equal(saved.size, 3)
+  assert.notEqual(requests[0].p_token, privateToken)
+  assert.equal(saved.get(privateKey), privateToken)
+  assert.equal(saved.size, 4)
 })

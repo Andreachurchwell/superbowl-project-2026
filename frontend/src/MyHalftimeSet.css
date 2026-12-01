@@ -5,6 +5,7 @@
 
 .halftime-set .section-heading { margin-bottom: 14px; }
 .halftime-set .section-heading h2 { font-size: clamp(42px, 6vw, 72px); }
+#halftime-set-heading { scroll-margin-top: 24px; }
 .halftime-set-note { margin: 0 0 28px; color: #c7beb1; font-size: 14px; }
 
 .halftime-player {

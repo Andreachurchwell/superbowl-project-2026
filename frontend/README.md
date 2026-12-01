@@ -9,7 +9,7 @@ The experimental baseline weights solo-show performance frequency **60% from ten
 - Browse **Start here**, **Charting songs**, **Recorded mixes**, or **All songs**. Search covers the full catalog.
 - Add 1 to 30 songs or mixes directly, then reorder items, remove items, or clear the set. Reloading clears the draft.
 
-Visitors can submit an ordered wish list with an optional nickname and up to three guest picks. Solo show is exclusive and sharing defaults to private. The community carousel and crowd favorites use approved public submissions only. [Wish list setup](../supabase/README.md)
+Visitors can submit an ordered wish list with an optional nickname and up to three guest picks. Solo show is exclusive. **Submit to community** requests public sharing, and the owner must approve the list before it appears in the carousel or crowd favorites. Existing private submissions stay private. [Wish list setup](../supabase/README.md)
 
 Owner moderation has a separate sign-in page and requires the configured Supabase Auth account. The [Supabase setup guide](../supabase/README.md) covers the migration and owner setup.
 

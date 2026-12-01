@@ -11,7 +11,7 @@ I’m combining music, data, and web development to explore what Jay-Z’s 2027 
 ## What’s on the board
 
 - **Our current picks** shows eight songs from the experimental ranking of Jay-Z’s recent and historical solo performances.
-- **My Halftime Set** lets you build and reorder a set using Start here, Charting songs, Recorded mixes, or All songs. Search covers the whole catalog. Add 1 to 30 songs or mixes and submit them with an optional nickname and guest picks. Sharing is private by default. Reloading clears the draft.
+- **My Halftime Set** lets you build and reorder a set using Start here, Charting songs, Recorded mixes, or All songs. Search covers the whole catalog. Add 1 to 30 songs or mixes and submit them with an optional nickname and guest picks. Submitting requests public sharing after owner approval. Wish lists already saved as private stay private. Reloading clears the draft.
 - **Community wish lists** showcases approved public submissions. Crowd favorites count songs, mixes, and guest choices separately.
 - **Possible halftime guests** is my six-person editorial shortlist, with possible songs or mixes and expandable source evidence.
 - **Biggie tribute possibilities** include “Brooklyn’s Finest” (two documented shows) and “I Love the Dough” (one).
