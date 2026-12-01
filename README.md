@@ -55,6 +55,8 @@ See the [frontend README](frontend/README.md) for lint, build, and frontend conf
 
 The exporter works from existing files in `data/processed/`. It needs the ranking (`song_rankings_v1.csv`), performance tables (`performances.csv` and `songs_with_segment_evidence.csv`), recent segment counts and manual review (`recent_segment_counts.csv` and `recent_segment_review.csv`), the guest log (`recent_documented_guests.csv`), the collaboration tables (`collaboration_song_performances.csv` and `collaboration_collection_totals.csv`), and `guest_song_evidence.json`.
 
+The set builder also uses `data/processed/song_candidates.csv` and the saved solo setlists and Hot 100 archive in `data/raw/jay_z_setlists_all.json` and `data/raw/billboard_hot_100.csv`.
+
 With those inputs in place and the Python environment active, run this from the repository root.
 
 ```bash

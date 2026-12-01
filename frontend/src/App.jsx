@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
+import MyHalftimeSet from './MyHalftimeSet.jsx'
 import './App.css'
 
 const DATA_URL = `${import.meta.env.BASE_URL}data/halftime-blueprint.json`
+const WORDMARK_IMAGE_URL = `${import.meta.env.BASE_URL}images/hov-hands.png`
 const GUEST_PAGE_SIZE = 8
 const GUEST_SHORTLIST = [
   {
@@ -27,7 +29,8 @@ const GUEST_SHORTLIST = [
   {
     name: 'Pharrell Williams',
     song: "Frontin'",
-    explanation: "A September 10, 2026 Stade de France setlist credits Pharrell Williams on Frontin'.",
+    mix: 'Excuse Me Miss / La-La-La (Excuse Me Miss Again) / I Just Wanna Love U (Give It 2 Me)',
+    explanation: 'Two possible alternatives, both documented at Stade de France on September 10, 2026.',
   },
   {
     name: 'Justin Timberlake',
@@ -91,7 +94,7 @@ function SearchField({ id, label, value, onChange, placeholder }) {
   )
 }
 
-function SegmentRecord({ record }) {
+function SegmentRecord({ record, showLabel = false }) {
   const notes = [record.performanceNote, record.showNote].filter(Boolean)
   const reviewed = [
     record.reviewedVocals && `Reviewed vocals: ${record.reviewedVocals}`,
@@ -104,6 +107,7 @@ function SegmentRecord({ record }) {
         <span>{safeDate(record.date)}</span>
         <span>{record.venue || 'Venue not recorded'}</span>
       </div>
+      {showLabel && <p>Recorded label: {record.segment}</p>}
       {notes.length > 0 && <p>{notes.join(' ')}</p>}
       {reviewed.length > 0 && <p>{reviewed.join(' · ')}</p>}
       {record.documentedGuest && <p>Documented guest credit: {record.documentedGuest}</p>}
@@ -127,23 +131,22 @@ function SongRows({ songs }) {
   )
 }
 
-function SegmentRows({ segments }) {
+function SegmentRows({ mixes }) {
   return (
     <div className="segment-list">
-      {segments.map((segment) => (
-        <details className="segment-entry" key={segment.segment}>
+      {mixes.map(({ title, records }) => (
+        <details className="segment-entry" key={title}>
           <summary>
             <span className="segment-summary-main">
               <span className="segment-motif" aria-hidden="true">／</span>
-              <span className="segment-title">{segment.segment}</span>
+              <span className="segment-title">{title}</span>
             </span>
-            <span className="segment-meta"><b>{segment.showsPlayed}</b> {segment.showsPlayed === 1 ? 'show' : 'shows'} <span aria-hidden="true">＋</span></span>
+            <span className="segment-meta" aria-hidden="true"><span>＋</span></span>
           </summary>
           <div className="segment-detail">
-            <p className="segment-last">Last documented: {safeDate(segment.lastPerformed)}</p>
-            {segment.records.length ? (
-              <ul className="evidence-list">{segment.records.map((record, index) => <SegmentRecord key={`${record.sourceUrl}-${record.date}-${index}`} record={record} />)}</ul>
-            ) : <p className="muted-note">The count is available, but no reviewed source record is attached.</p>}
+            {records.length ? (
+              <ul className="evidence-list">{records.map((record, index) => <SegmentRecord key={record.sourceUrl + '-' + record.date + '-' + index} record={record} />)}</ul>
+            ) : <p className="muted-note">No source record is attached.</p>}
           </div>
         </details>
       ))}
@@ -151,14 +154,123 @@ function SegmentRows({ segments }) {
   )
 }
 
+function ResearchTopic({ title, children, light = false }) {
+  return (
+    <details className="research-topic">
+      <summary>
+        <span>{title}</span>
+        <span className="research-toggle" aria-hidden="true">＋</span>
+      </summary>
+      <div className={light ? 'research-body research-light' : 'research-body'}>{children}</div>
+    </details>
+  )
+}
+
+function BehindThePicks({ data }) {
+  const [songQuery, setSongQuery] = useState('')
+  const [mixQuery, setMixQuery] = useState('')
+  const [guestQuery, setGuestQuery] = useState('')
+  const [allGuestCredits, setAllGuestCredits] = useState(false)
+  const songSearch = normalizeSearch(songQuery.trim())
+  const mixSearch = normalizeSearch(mixQuery.trim())
+  const songs = data.songs.filter(({ song }) => normalizeSearch(song).includes(songSearch))
+  const mixes = data.builder?.filter((item) => item.kind === 'mix') ??
+    data.segments.filter(({ segment }) => segment.includes(' / ')).map(({ segment, records }) => ({ title: segment, records }))
+  const matchingMixes = mixes.filter(({ title }) => normalizeSearch(title).includes(mixSearch))
+  const guestSearch = normalizeSearch(guestQuery.trim())
+  const guestCredits = data.recentGuestCredits.filter((item) => [
+    item.name,
+    ...item.sourceCredits,
+    ...item.records.map((record) => record.segment),
+  ].map(normalizeSearch).join(' ').includes(guestSearch))
+  const shownGuestCredits = allGuestCredits || guestSearch ? guestCredits : guestCredits.slice(0, GUEST_PAGE_SIZE)
+
+  return (
+    <section className="content-section research-section" aria-labelledby="behind-the-picks">
+      <div className="section-heading">
+        <h2 id="behind-the-picks" tabIndex={-1}>Behind the picks</h2>
+      </div>
+      <ResearchTopic title="Full song rankings">
+        <SearchField id="song-search" label="Search the full song rankings" value={songQuery} onChange={setSongQuery} placeholder="Find a song" />
+        {songs.length ? (
+          <div className="research-catalog" tabIndex={0} role="region" aria-label="Ranked songs">
+            <SongRows songs={songs} />
+          </div>
+        ) : <EmptyState>No ranked songs match “{songQuery}”.</EmptyState>}
+      </ResearchTopic>
+      <ResearchTopic title="Recorded mixes" light>
+        <p className="research-note">Original labels from the collected setlists. Open a mix for performance notes and source links.</p>
+        <SearchField id="mix-search" label="Search recorded mixes" value={mixQuery} onChange={setMixQuery} placeholder="Find a mix" />
+        {matchingMixes.length ? (
+          <div className="research-catalog" tabIndex={0} role="region" aria-label="Recorded mix list">
+            <SegmentRows mixes={matchingMixes} />
+          </div>
+        ) : <EmptyState>No recorded mixes match “{mixQuery}”.</EmptyState>}
+      </ResearchTopic>
+      <ResearchTopic title="Historical guest appearances">
+        <p className="research-note">Documented 2026 guest credits, including composite credits as listed in their original records.</p>
+        <SearchField id="guest-search" label="Search the guest appearance log" value={guestQuery} onChange={setGuestQuery} placeholder="Find a guest credit" />
+        {shownGuestCredits.length ? (
+          <div className="guest-grid">
+            {shownGuestCredits.map((guest) => (
+              <details className="guest-card" key={guest.name}>
+                <summary>
+                  <span className="pass-notch" aria-hidden="true" />
+                  <strong className="guest-name">{guest.name}</strong>
+                  <span className="guest-show-count"><b>{guest.showCount}</b> {guest.showCount === 1 ? 'distinct show in log' : 'distinct shows in log'}</span>
+                  {guest.compositeCredit && <span className="composite-tag">Composite credit</span>}
+                  <span className="guest-expand">Log entries <span aria-hidden="true">＋</span></span>
+                </summary>
+                <div className="guest-evidence">
+                  <p className="credit-label">Source credit{guest.sourceCredits.length > 1 ? 's' : ''}: {guest.sourceCredits.join(' · ')}</p>
+                  <ul className="evidence-list">
+                    {guest.records.map((record, index) => (
+                      <SegmentRecord key={record.sourceUrl + '-' + record.segment + '-' + index} record={record} showLabel />
+                    ))}
+                  </ul>
+                </div>
+              </details>
+            ))}
+          </div>
+        ) : <EmptyState>No guest credits match “{guestQuery}”.</EmptyState>}
+        <div className="list-footer">
+          <span>Showing {shownGuestCredits.length} of {guestCredits.length} matching credits</span>
+          {!guestSearch && guestCredits.length > GUEST_PAGE_SIZE && (
+            <button className="text-button" type="button" onClick={() => setAllGuestCredits((value) => !value)}>
+              {allGuestCredits ? 'Show fewer credits' : 'Show all documented credits'}
+            </button>
+          )}
+        </div>
+      </ResearchTopic>
+      <ResearchTopic title="Method and limitations" light>
+        <div className="method-columns">
+          <article>
+            <h3>Song scores</h3>
+            <p>{data.meta.rankingMethod} Chart history and the later vocal and instrumental review are outside the score.</p>
+          </article>
+          <article>
+            <h3>Guest evidence</h3>
+            <p>Setlists can omit songs, credits, and notes. The six guest picks are editorial. Collected joint-show history covers four pairings, and composite credits leave individual attendance uncertain.</p>
+          </article>
+          <article>
+            <h3>Mix evidence</h3>
+            <p>A combined label leaves the songs’ vocal roles open unless the notes spell them out. The October 23 SoFi record flags possible ordering errors. Builder timings are planning estimates.</p>
+          </article>
+          <article>
+            <h3>Accuracy</h3>
+            <p>Earlier tests had sampling gaps and unresolved ties, so prediction accuracy remains unvalidated.</p>
+          </article>
+        </div>
+        <p className="research-note">Individual credits link to their source records. <a className="source-link" href="https://www.setlist.fm/help/api-terms" target="_blank" rel="noopener noreferrer">setlist.fm API terms</a></p>
+      </ResearchTopic>
+    </section>
+  )
+}
+
 function App() {
   const [data, setData] = useState(null)
   const [loadError, setLoadError] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
-  const [evidenceSongQuery, setEvidenceSongQuery] = useState('')
-  const [segmentQuery, setSegmentQuery] = useState('')
-  const [guestQuery, setGuestQuery] = useState('')
-  const [allRecentGuests, setAllRecentGuests] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -181,45 +293,13 @@ function App() {
     return () => { active = false }
   }, [reloadKey])
 
-  const songs = useMemo(() => {
-    const query = evidenceSongQuery.trim().toLocaleLowerCase()
-    return (data?.songs ?? []).filter((item) => item.song.toLocaleLowerCase().includes(query))
-  }, [data, evidenceSongQuery])
-  const initialSongs = useMemo(() => (data?.songs ?? []).slice(0, 8), [data])
-  const segments = useMemo(() => {
-    const query = segmentQuery.trim().toLocaleLowerCase()
-    return (data?.segments ?? []).filter((item) => item.segment.toLocaleLowerCase().includes(query))
-  }, [data, segmentQuery])
-  const combinations = useMemo(
-    () => (data?.segments ?? []).filter((segment) => segment.segment.includes('/')),
-    [data],
-  )
-  const standaloneSegments = useMemo(
-    () => segments.filter((segment) => !segment.segment.includes('/')),
-    [segments],
-  )
+  const initialSongs = data?.songs.slice(0, 8) ?? []
   const shortlist = useMemo(() => GUEST_SHORTLIST.map((entry) => ({
       ...entry,
       evidence: (data?.possibleGuests ?? []).find(
         (candidate) => normalizeSearch(candidate.name) === normalizeSearch(entry.name),
       ),
     })), [data])
-  const recentGuestCredits = useMemo(() => {
-    const query = normalizeSearch(guestQuery.trim())
-    return (data?.recentGuestCredits ?? []).filter((item) => [
-      item.name,
-      ...(item.sourceCredits ?? []),
-      ...(item.records ?? []).map((record) => record.segment),
-    ].map(normalizeSearch).join(' ').includes(query))
-  }, [data, guestQuery])
-  const recentAppearanceRecordCount = (data?.recentGuestCredits ?? []).reduce(
-    (total, guest) => total + guest.records.length,
-    0,
-  )
-
-  const shownRecentGuestCredits = allRecentGuests || guestQuery
-    ? recentGuestCredits
-    : recentGuestCredits.slice(0, GUEST_PAGE_SIZE)
 
   if (!data && !loadError) {
     return (
@@ -251,16 +331,14 @@ function App() {
     <div className="site-shell">
       <header className="site-header">
         <a className="wordmark" href="#top" aria-label="The Halftime Blueprint, back to top">
-          <span className="wordmark-stamp">H</span>
+          <img className="wordmark-image" src={WORDMARK_IMAGE_URL} alt="" width="48" height="48" />
           <span>THE HALFTIME<br />BLUEPRINT</span>
         </a>
         <nav className="main-nav" aria-label="Main navigation">
-          <a href="#song-picks">Song picks</a>
-          <a href="#mixes">The mixes</a>
-          <a href="#guest-watch">Guest watch</a>
-          <a href="#method">Method</a>
+          <a href="#song-picks">Current picks</a>
+          <a href="#halftime-set-heading">My Halftime Set</a>
+          <a href="#guest-watch">Guests</a>
         </nav>
-        <a className="header-link" href="#song-picks">Explore the board <span aria-hidden="true">↓</span></a>
       </header>
 
       <main>
@@ -276,7 +354,7 @@ function App() {
             <p className="hero-note">An independent project, unaffiliated with Jay-Z, the NFL, or any artist.</p>
             <div className="hero-actions">
               <a className="button button-gold" href="#song-picks">Explore the picks <span aria-hidden="true">↘</span></a>
-              <a className="text-link" href="#method">How this works <span aria-hidden="true">→</span></a>
+              <a className="text-link research-link" href="#behind-the-picks">Behind the picks <span aria-hidden="true">→</span></a>
             </div>
           </div>
           <div className="hero-index" aria-hidden="true"><span>FIELD NOTES</span><strong>01—04</strong></div>
@@ -285,213 +363,88 @@ function App() {
 
         <section className="intro-strip" aria-label="Project scope">
           <span className="intro-mark" aria-hidden="true">✳</span>
-          <p>Independent predictions based on past performances. Songs and guests are unconfirmed.</p>
-          <a href="#method">Read the limits <span aria-hidden="true">↗</span></a>
+          <p>Songs and guests are unconfirmed. Setlist data supplied by <a href="https://www.setlist.fm/" target="_blank" rel="noopener noreferrer">setlist.fm</a>.</p>
         </section>
 
         <section className="content-section song-section" id="song-picks" aria-labelledby="songs-heading">
           <div className="section-heading">
             <div>
-              <p className="eyebrow section-kicker">01 / THE ROTATION</p>
-              <h2 id="songs-heading">Working song picks<span className="heading-period">.</span></h2>
-              <p className="section-deck">The first eight entries from the existing experimental frequency baseline.</p>
+              <h2 id="songs-heading">Our current picks</h2>
+              <p className="section-deck">Eight picks from the existing experimental ranking.</p>
             </div>
-            <div className="method-stamp">
-              <span>THE WEIGHTING</span>
-              <strong>60 <i>/</i> 40</strong>
-              <small>recent / earlier shows</small>
-            </div>
-          </div>
-          <div className="model-note">
-            <span className="note-icon" aria-hidden="true">↗</span>
-            <p>{data.meta.rankingMethod} Built before recent vocal/instrumental mix review; those mappings are not inputs to these scores.</p>
           </div>
           <SongRows songs={initialSongs} />
-          <p className="list-footer static-footnote">Eight existing score entries shown · ranking points, not probabilities.</p>
-          <details className="evidence-disclosure ranking-disclosure">
-            <summary><span>Explore the evidence</span><span aria-hidden="true">＋</span></summary>
-            <div className="evidence-disclosure-content">
-              <p className="evidence-intro">The full searchable ranking is the same experimental baseline used for the eight working picks above.</p>
-              <div className="list-toolbar">
-                <div className="list-label"><span className="gold-rule" /> <span>Full song ranking</span></div>
-                <SearchField id="song-search" label="Search the full song ranking" value={evidenceSongQuery} onChange={setEvidenceSongQuery} placeholder="Find a song" />
-              </div>
-              {songs.length > 0 ? <SongRows songs={songs} /> : <EmptyState>No ranked songs match “{evidenceSongQuery}”. Try another title.</EmptyState>}
-              <p className="evidence-intro">This frequency score was created before the recent vocal/instrumental mix review; those reviewed mappings are not inputs to these points.</p>
-            </div>
-          </details>
         </section>
 
-        <section className="mix-section" id="mixes" aria-labelledby="mixes-heading">
-          <div className="content-section mix-inner">
-            <div className="section-heading mix-heading">
-              <div>
-                <p className="eyebrow section-kicker">02 / THE ARRANGEMENT</p>
-                <h2 id="mixes-heading">The mixes<span className="heading-period">.</span></h2>
-                <p className="section-deck">Recorded combinations, with original labels and distinct-show counts.</p>
-              </div>
-              <div className="mix-count-note"><span>{combinations.length}</span><small>recorded<br />combinations</small></div>
-            </div>
-            <aside className="mix-caution">
-              <span className="caution-symbol" aria-hidden="true">≋</span>
-              <p>Slash-separated labels are candidate combinations, not proof both songs’ vocals were performed. Expand a row for the dated notes and source record.</p>
-            </aside>
-            <SegmentRows segments={combinations} />
-            <details className="evidence-disclosure standalone-disclosure">
-              <summary><span>Explore standalone segment evidence</span><span aria-hidden="true">＋</span></summary>
-              <div className="evidence-disclosure-content">
-                <p className="evidence-intro">Standalone labels remain available here and are not presented as combinations.</p>
-                <div className="list-toolbar mix-toolbar">
-                  <div className="list-label"><span className="gold-rule" /> <span>Standalone records</span></div>
-                  <SearchField id="segment-search" label="Search standalone segment records" value={segmentQuery} onChange={(value) => setSegmentQuery(value)} placeholder="Search standalone titles" />
-                </div>
-                {standaloneSegments.length > 0 ? <SegmentRows segments={standaloneSegments} /> : <EmptyState>No standalone segment records match “{segmentQuery}”.</EmptyState>}
-              </div>
-            </details>
-          </div>
-        </section>
+        <MyHalftimeSet collection={data.builder ?? []} Record={SegmentRecord} sanitizeText={displayText} />
 
         <section className="content-section guest-section" id="guest-watch" aria-labelledby="guest-heading">
-          <div className="section-heading guest-heading">
-            <div>
-              <p className="eyebrow section-kicker">03 / THE BACKSTAGE PASS</p>
-              <h2 id="guest-heading">Guest watch<span className="heading-period">.</span></h2>
-              <p className="section-deck">Six editorial names, one shared song each, and expandable source notes.</p>
-            </div>
+          <div className="section-heading">
+            <h2 id="guest-heading">Possible halftime guests</h2>
           </div>
-          <div className="candidate-view">
-            <div className="guest-view-heading">
-              <div>
-                <p className="eyebrow section-kicker">EDITORIAL SHORTLIST</p>
-                <h3>Possible halftime guests</h3>
-              </div>
-            </div>
-            <div className="list-toolbar guest-toolbar shortlist-toolbar">
-              <div className="list-label"><span className="gold-rule" /> <span>Shared song · evidence note</span></div>
-            </div>
-            {shortlist.length > 0 ? (
-              <div className="shortlist-list">
-                {shortlist.map((entry) => {
-                  const candidate = entry.evidence
-                  const sharedSong = candidate.sharedSongs?.find(
-                    (item) => normalizeSearch(item.song) === normalizeSearch(entry.song),
-                  )
+          <div className="shortlist-list">
+            {shortlist.map((entry) => {
+              const candidate = entry.evidence
+              const sharedSong = !entry.mix && candidate?.sharedSongs?.find(
+                (item) => normalizeSearch(item.song) === normalizeSearch(entry.song),
+              )
+              const options = [entry.song, entry.mix].filter(Boolean).map(normalizeSearch)
+              const credits = (candidate?.recentGuestCredits ?? []).filter((record) =>
+                options.includes(normalizeSearch(record.segment)) && (!entry.mix ||
+                  (record.date === '2026-09-10' && record.venue === 'Stade de France')),
+              )
 
-                  return (
-                    <details className="shortlist-item" key={entry.name}>
-                      <summary className="shortlist-summary">
-                        <strong className="shortlist-name">{entry.name}</strong>
-                        <span className="shortlist-song">{entry.song}</span>
-                        <span className="shortlist-explanation">{entry.explanation}</span>
-                        <span className="shortlist-toggle" aria-hidden="true">＋</span>
-                      </summary>
-                      <div className="shortlist-detail">
-                        <div className="shortlist-evidence-block">
-                          <h4>Shared-song evidence</h4>
-                          {sharedSong ? (
-                            <>
-                              <p>{sharedSong.jointShowCount} of {sharedSong.jointShowData} collected joint setlists with song entries include this title. {sharedSong.recentSoloShowCount} 2026 Jay-Z solo-show title matches are song-only evidence, not guest credits.</p>
-                              <div className="candidate-source-list">
-                                {sharedSong.jointExamples.map((record, index) => (
-                                  <SourceLink key={`joint-${index}-${record.sourceUrl}`} href={record.sourceUrl}>
-                                    Joint setlist · {safeDate(record.date)}
-                                  </SourceLink>
-                                ))}
-                                {sharedSong.recentSoloExamples.map((record, index) => (
-                                  <SourceLink key={`solo-${index}-${record.sourceUrl}`} href={record.sourceUrl}>
-                                    Jay-Z solo song record · {safeDate(record.date)}
-                                  </SourceLink>
-                                ))}
-                              </div>
-                            </>
-                          ) : (
-                            <p>The selected song appears with this guest in a dated 2026 performance record. The current joint-artist collections do not include a dedicated pairing for this person.</p>
-                          )}
-                        </div>
-                        <div className="shortlist-evidence-block">
-                          <h4>Dated recent guest credits</h4>
-                          {candidate.recentGuestCredits.length > 0 ? (
-                            <ul className="evidence-list">
-                              {candidate.recentGuestCredits.map((record, index) => (
-                                <SegmentRecord key={`${record.sourceUrl}-${record.segment}-${index}`} record={record} />
-                              ))}
-                            </ul>
-                          ) : <p>No explicit {candidate.name} guest credit appears in the collected 2026 recent guest records.</p>}
-                        </div>
-                        <div className="shortlist-evidence-block shortlist-limits">
-                          <h4>Important gaps</h4>
-                          <ul>{candidate.importantGaps.filter((gap) => !gap.startsWith('No explicit ')).map((gap) => <li key={gap}>{gap}</li>)}</ul>
+              return (
+                <details className="shortlist-item" key={entry.name}>
+                  <summary className="shortlist-summary">
+                    <strong className="shortlist-name">{entry.name}</strong>
+                    <span className="shortlist-song">{entry.song}{entry.mix && <><br />or {entry.mix}</>}</span>
+                    <span className="shortlist-explanation">{entry.explanation}</span>
+                    <span className="shortlist-toggle" aria-hidden="true">＋</span>
+                  </summary>
+                  <div className="shortlist-detail">
+                    {sharedSong && (
+                      <div className="shortlist-evidence-block">
+                        <h3>Shared-song records</h3>
+                        <p>{sharedSong.jointShowCount} of {sharedSong.jointShowData} collected joint setlists with song entries include this title. The {sharedSong.recentSoloShowCount} solo-show matches document song appearances only.</p>
+                        <div className="candidate-source-list">
+                          {sharedSong.jointExamples.map((record, index) => (
+                            <SourceLink key={'joint-' + index + '-' + record.sourceUrl} href={record.sourceUrl}>
+                              Joint setlist · {safeDate(record.date)}
+                            </SourceLink>
+                          ))}
+                          {sharedSong.recentSoloExamples.map((record, index) => (
+                            <SourceLink key={'solo-' + index + '-' + record.sourceUrl} href={record.sourceUrl}>
+                              Jay-Z solo song record · {safeDate(record.date)}
+                            </SourceLink>
+                          ))}
                         </div>
                       </div>
-                    </details>
-                  )
-                })}
-              </div>
-            ) : <EmptyState>The editorial shortlist evidence is unavailable.</EmptyState>}
+                    )}
+                    {credits.length ? (
+                      <div className="shortlist-evidence-block">
+                        <h3>{entry.mix ? 'Documented alternatives' : 'Guest credits for this song'}</h3>
+                        <ul className="evidence-list">
+                          {credits.map((record, index) => (
+                            <SegmentRecord key={record.sourceUrl + '-' + record.segment + '-' + index} record={record} showLabel />
+                          ))}
+                        </ul>
+                        {entry.mix && <p>The mix is one recorded segment. The guest credit leaves the individual vocal roles open.</p>}
+                      </div>
+                    ) : !sharedSong && (
+                      <div className="shortlist-evidence-block">
+                        <p>No matching source record is attached to this pick.</p>
+                      </div>
+                    )}
+                  </div>
+                </details>
+              )
+            })}
           </div>
-
-          <details className="appearance-archive">
-            <summary className="appearance-archive-summary">
-              <span>
-                <span className="eyebrow">EXPLORE THE EVIDENCE</span>
-                <strong>Full 2026 appearance log</strong>
-                <small>{recentAppearanceRecordCount} source records · underlying credits preserved</small>
-              </span>
-              <span className="archive-toggle" aria-hidden="true">＋</span>
-            </summary>
-            <div className="appearance-view">
-            <div className="guest-view-heading">
-              <div>
-                <p className="eyebrow section-kicker">SOURCE ARCHIVE</p>
-                <h3>Recent appearance log</h3>
-                <p>Preserved 2026 documented guest credits in source-record order.</p>
-              </div>
-            </div>
-            <p className="guest-disclaimer">Distinct-show counts describe the log only. Composite credits remain intact; no individual attendance is inferred.</p>
-            <div className="list-toolbar guest-toolbar">
-              <div className="list-label"><span className="gold-rule" /> <span>2026 documented guest credits</span></div>
-              <SearchField id="guest-search" label="Search recent appearance credits" value={guestQuery} onChange={setGuestQuery} placeholder="Find a guest credit" />
-            </div>
-            {shownRecentGuestCredits.length > 0 ? (
-              <div className="guest-grid">
-                {shownRecentGuestCredits.map((guest) => (
-                  <details className="guest-card" key={guest.name}>
-                    <summary>
-                      <span className="pass-notch" aria-hidden="true" />
-                      <span className="guest-card-label">2026 SOURCE CREDIT</span>
-                      <strong className="guest-name">{guest.name}</strong>
-                      <span className="guest-show-count"><b>{guest.showCount}</b> {guest.showCount === 1 ? 'distinct show in log' : 'distinct shows in log'}</span>
-                      {guest.compositeCredit && <span className="composite-tag">Composite credit · individual attendance not assigned</span>}
-                      <span className="guest-expand">Log entries <span aria-hidden="true">＋</span></span>
-                    </summary>
-                    <div className="guest-evidence">
-                      <p className="credit-label">Source credit{guest.sourceCredits.length > 1 ? 's' : ''}: {guest.sourceCredits.join(' · ')}</p>
-                      <ul className="evidence-list">
-                        {guest.records.map((record, index) => (
-                          <SegmentRecord key={`${record.sourceUrl}-${record.segment}-${index}`} record={record} />
-                        ))}
-                      </ul>
-                    </div>
-                  </details>
-                ))}
-              </div>
-            ) : <EmptyState>No recent guest credits match “{guestQuery}”.</EmptyState>}
-            <div className="list-footer guest-list-footer">
-              <span>Showing {shownRecentGuestCredits.length} of {recentGuestCredits.length} matching credits</span>
-              {!guestQuery && recentGuestCredits.length > GUEST_PAGE_SIZE && (
-                <button className="text-button" type="button" onClick={() => setAllRecentGuests((value) => !value)}>
-                  {allRecentGuests ? 'Show fewer credits' : 'Show all documented credits'} <span aria-hidden="true">{allRecentGuests ? '↑' : '↓'}</span>
-                </button>
-              )}
-            </div>
-          </div>
-          </details>
 
           <div className="tribute-note">
             <div>
-              <p className="eyebrow">TRIBUTE POSSIBILITIES</p>
-              <h3>Biggie-related material</h3>
-              <p>Recent reviewed setlists include these titles. They are tribute possibilities, not live guest candidates.</p>
+              <h3>Biggie tribute possibilities</h3>
               {data.tributeMaterial?.length ? (
                 <ul className="tribute-list">
                   {data.tributeMaterial.map((item) => (
@@ -506,45 +459,14 @@ function App() {
           </div>
         </section>
 
-        <section className="method-section" id="method" aria-labelledby="method-heading">
-          <div className="content-section method-inner">
-            <p className="eyebrow section-kicker">04 / READ THE FINE PRINT</p>
-            <div className="method-topline">
-              <h2 id="method-heading">Method &<br /><em>limitations.</em></h2>
-              <p className="method-lede">An experimental ranking based on documented performances and human review.</p>
-            </div>
-            <div className="method-columns">
-              <article>
-                <span className="method-number">01</span>
-                <h3>What feeds the board</h3>
-                <p>Song scores weight solo-show frequency 60% from ten 2026 shows and 40% from earlier documented shows. The score excludes chart history.</p>
-              </article>
-              <article>
-                <span className="method-number">02</span>
-                <h3>What’s missing</h3>
-                <p>Community-maintained setlists can omit songs, credits, and notes. Recent shows provide context for the six editorial guest picks.</p>
-              </article>
-              <article>
-                <span className="method-number">03</span>
-                <h3>How mixes are handled</h3>
-                <p>Mixes retain their source labels. Vocal roles, transitions, duration, and order require supporting notes. The October 23 SoFi record flags possible ordering errors.</p>
-              </article>
-              <article>
-                <span className="method-number">04</span>
-                <h3>Uncertainty stays visible</h3>
-                <p>Points rank songs. Prediction accuracy remains unvalidated because earlier tests had sampling gaps and unresolved ties. The draft running order is editorial.</p>
-              </article>
-            </div>
-            <div className="attribution">
-              <span className="attribution-mark" aria-hidden="true">♫</span>
-              <p><strong>Setlist data supplied by <a href="https://www.setlist.fm/" target="_blank" rel="noopener noreferrer">setlist.fm</a>.</strong> Individual credits link to their source records. See the <a href="https://www.setlist.fm/help/api-terms" target="_blank" rel="noopener noreferrer">API terms</a>.</p>
-            </div>
-          </div>
-        </section>
+        <BehindThePicks data={data} />
       </main>
 
       <footer className="site-footer">
-        <a className="wordmark footer-wordmark" href="#top"><span className="wordmark-stamp">H</span><span>THE HALFTIME<br />BLUEPRINT</span></a>
+        <a className="wordmark footer-wordmark" href="#top">
+          <img className="wordmark-image" src={WORDMARK_IMAGE_URL} alt="" width="36" height="36" />
+          <span>THE HALFTIME<br />BLUEPRINT</span>
+        </a>
         <p>Independent project · Evidence before assumptions</p>
         <small className="footer-image-credit">Hero image edited with ChatGPT.</small>
         <a href="#top">Back to top ↑</a>

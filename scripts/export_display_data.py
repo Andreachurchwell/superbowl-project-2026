@@ -2,11 +2,14 @@ import json
 import re
 import unicodedata
 from collections import defaultdict
+from datetime import datetime
 from pathlib import Path
 
 import pandas as pd
 
 from display_titles import display_title
+from run_ranking_coverage_review import reviewed_chart, split_segment
+from run_ranking_experiment import Candidate, chart_index, read_csv, read_json, title_key, value_for_export
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data" / "processed"
@@ -262,6 +265,86 @@ def build_possible_guests():
     return list(candidates.values())
 
 
+def build_builder_collection(reviewed_segments):
+    raw = ROOT / "data" / "raw"
+    candidates = read_records("song_candidates.csv")
+    reviews = {(row["show_id"], int(row["position"])): row for row in reviewed_segments}
+    labels = defaultdict(list)
+    for row in candidates:
+        labels[title_key(row["song"])].append(row["song"])
+
+    aliases, records = defaultdict(set), []
+    for show in read_json(raw / "jay_z_setlists_all.json"):
+        try:
+            date = datetime.strptime(show.get("eventDate", ""), "%d-%m-%Y").date().isoformat()
+        except (ValueError, TypeError):
+            continue
+        entries = (entry for section in show.get("sets", {}).get("set", [])
+                   for entry in section.get("song", []) if (entry.get("name") or "").strip())
+        for position, entry in enumerate(entries, 1):
+            review = reviews.get((show["id"], position), {})
+            label = entry["name"].strip()
+            if review.get("segment") != label:
+                review = {}
+            if entry.get("tape") or review.get("tape_playback", "").casefold() == "true":
+                continue
+            parts = split_segment(label)
+            if not parts:
+                continue
+            row = {
+                "segment": label, "date": date, "venue": show.get("venue", {}).get("name", ""),
+                "performance_note": entry.get("info", ""), "show_note": show.get("info", ""),
+                "credited_artist": entry.get("cover", {}).get("name", ""),
+                "documented_guest": entry.get("with", {}).get("name", ""), "source_url": show.get("url", ""),
+                **review,
+            }
+            hint = re.fullmatch(r"(.+?)\s+\(censored version\)", row["performance_note"], re.I)
+            if hint and len(parts) == 1 and title_key(label) in labels:
+                aliases[title_key(hint[1])].add(title_key(label))
+            records.append((parts, source_record(row)))
+
+    owners = {alias: next(iter(keys)) for alias, keys in aliases.items()
+              if len(keys) == 1 and alias not in keys}
+    for alias, key in owners.items():
+        labels[key].extend(labels.pop(alias, []))
+    alternates, songs, mixes = defaultdict(set), defaultdict(list), defaultdict(list)
+    covers = defaultdict(set)
+    for alias, key in owners.items():
+        alternates[key].add(alias)
+    for parts, record in records:
+        if len(parts) > 1:
+            mixes[record["segment"]].append(record)
+        for part in parts:
+            key = title_key(part)
+            key = owners.get(key, key)
+            if key in labels:
+                songs[key].append((len(parts) == 1, record))
+                if len(parts) == 1 and record["creditedArtist"]:
+                    covers[key].add(record["creditedArtist"])
+
+    chart_records, _ = chart_index(read_csv(raw / "billboard_hot_100.csv"), labels.keys() | owners.keys())
+    builder = []
+    for key, variants in labels.items():
+        title = text(variants[0])
+        _, _, chart, _ = reviewed_chart(key, Candidate(title, covers[key]), alternates[key], chart_records)
+        examples = {}
+        for _, record in sorted(songs[key], key=lambda pair: (pair[0], pair[1]["date"]), reverse=True):
+            examples.setdefault((record["date"], record["sourceUrl"]), record)
+            if len(examples) == 5:
+                break
+        builder.append({
+            "title": title, "kind": "song", "records": list(examples.values()),
+            "alternateTitles": sorted({text(label) for label in variants[1:]} - {title}),
+            "chartPeak": min(chart.positions.values()) if chart else None,
+            "chartTitle": value_for_export(chart.title) if chart else "",
+            "chartCredit": text(chart.credit) if chart else "",
+        })
+    builder.extend({"title": title, "kind": "mix", "records": sorted(
+        records, key=lambda row: row["date"], reverse=True,
+    )} for title, records in mixes.items())
+    return builder
+
+
 def build_public_data():
     rankings = read_records("song_rankings_v1.csv")
     segment_counts = read_records("recent_segment_counts.csv")
@@ -375,6 +458,7 @@ def build_public_data():
         "possibleGuests": build_possible_guests(),
         "recentGuestCredits": guests,
         "tributeMaterial": tributes,
+        "builder": build_builder_collection(reviewed_segments),
     }
 
 
